@@ -594,10 +594,12 @@ def main():
                 pg.on('requestfailed', lambda req: errors.append(f'request failed ({req.failure}) loading {req.url}') if req.resource_type in ('script', 'document') else None)
                 pg.goto(f'http://127.0.0.1:{port}/{page}?{q}')
                 ready, e0 = False, len(errors)   # an error on an earlier page is reported at the end, not here
+                # Playwright timeouts are milliseconds: each attempt gets 10 s, so a long frame on a software-rendered
+                # host cannot starve it, and the deadline below stays the overall guard.
                 deadline = time.monotonic() + 300.0
                 while time.monotonic() < deadline and len(errors) == e0:
                     try:
-                        pg.wait_for_function(f'{hk} && {hk}.ready', timeout=300)
+                        pg.wait_for_function(f'{hk} && {hk}.ready', timeout=10_000)
                         ready = True
                         break
                     except Exception:
